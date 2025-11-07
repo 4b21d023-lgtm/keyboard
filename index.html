@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>簡易MIDI鍵盤</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: 100%;
+            max-width: 800px;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .keyboard {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 2px;
+            margin: 0 auto 20px auto;
+            position: relative;
+            width: fit-content;
+        }
+
+        .key {
+            position: relative;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .key:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .white-key {
+            width: 50px;
+            height: 200px;
+            background: linear-gradient(to bottom, #ffffff 0%, #f0f0f0 100%);
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 10px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .black-key {
+            width: 30px;
+            height: 120px;
+            background: linear-gradient(to bottom, #333 0%, #000 100%);
+            border: 1px solid #000;
+            z-index: 2;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 8px;
+            color: white;
+            font-size: 0.8em;
+            position: absolute;
+            top: 0;
+        }
+
+        .white-key:hover {
+            background: linear-gradient(to bottom, #f0f0f0 0%, #e0e0e0 100%);
+        }
+
+        .black-key:hover {
+            background: linear-gradient(to bottom, #444 0%, #111 100%);
+        }
+
+        .key.pressed {
+            transform: translateY(2px);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .white-key.pressed {
+            background: linear-gradient(to bottom, #e0e0e0 0%, #d0d0d0 100%);
+        }
+
+        .black-key.pressed {
+            background: linear-gradient(to bottom, #222 0%, #000 100%);
+        }
+
+        /* 黑鍵位置調整 - 精確位於白鍵之間的正中間 */
+        .black-key[data-note="C#4"] {
+            left: 34px;
+        }
+        
+        .black-key[data-note="D#4"] {
+            left: 86px;
+        }
+        
+        .black-key[data-note="F#4"] {
+            left: 190px;
+        }
+        
+        .black-key[data-note="G#4"] {
+            left: 242px;
+        }
+        
+        .black-key[data-note="A#4"] {
+            left: 294px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-button {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            backdrop-filter: blur(5px);
+        }
+
+        .control-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .control-button.active {
+            background: rgba(255, 255, 255, 0.4);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .tone-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tone-button {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            backdrop-filter: blur(5px);
+        }
+
+        .tone-button:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .tone-button.active {
+            background: rgba(255, 255, 255, 0.4);
+            border-color: rgba(255, 255, 255, 0.6);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .info {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .note-display {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .current-tone {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: white;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎹 簡易MIDI鍵盤</h1>
+        
+        <div class="note-display" id="noteDisplay">
+            點擊鍵盤開始演奏！
+        </div>
+
+        <div class="current-tone" id="currentTone">
+            當前音色：鋼琴 🎹
+        </div>
+
+        <div class="tone-selector">
+            <button class="tone-button active" data-tone="piano" onclick="selectTone('piano')">
+                🎹 鋼琴
+            </button>
+            <button class="tone-button" data-tone="flute" onclick="selectTone('flute')">
+                🎵 長笛
+            </button>
+            <button class="tone-button" data-tone="trumpet" onclick="selectTone('trumpet')">
+                🎺 小號
+            </button>
+            <button class="tone-button" data-tone="violin" onclick="selectTone('violin')">
+                🎻 小提琴
+            </button>
+            <button class="tone-button" data-tone="saxophone" onclick="selectTone('saxophone')">
+                🎷 薩克斯風
+            </button>
+            <button class="tone-button" data-tone="organ" onclick="selectTone('organ')">
+                🎼 管風琴
+            </button>
+            <button class="tone-button" data-tone="guitar" onclick="selectTone('guitar')">
+                🎸 吉他
+            </button>
+            <button class="tone-button" data-tone="clarinet" onclick="selectTone('clarinet')">
+                🎵 單簧管
+            </button>
+        </div>
+
+        <div class="keyboard" id="keyboard">
+            <!-- C4 -->
+            <div class="key white-key" data-note="C4" data-frequency="261.63">
+                <div>C</div>
+            </div>
+            
+            <!-- C#4 -->
+            <div class="key black-key" data-note="C#4" data-frequency="277.18">
+            </div>
+            
+            <!-- D4 -->
+            <div class="key white-key" data-note="D4" data-frequency="293.66">
+                <div>D</div>
+            </div>
+            
+            <!-- D#4 -->
+            <div class="key black-key" data-note="D#4" data-frequency="311.13">
+            </div>
+            
+            <!-- E4 -->
+            <div class="key white-key" data-note="E4" data-frequency="329.63">
+                <div>E</div>
+            </div>
+            
+            <!-- F4 -->
+            <div class="key white-key" data-note="F4" data-frequency="349.23">
+                <div>F</div>
+            </div>
+            
+            <!-- F#4 -->
+            <div class="key black-key" data-note="F#4" data-frequency="369.99">
+            </div>
+            
+            <!-- G4 -->
+            <div class="key white-key" data-note="G4" data-frequency="392.00">
+                <div>G</div>
+            </div>
+            
+            <!-- G#4 -->
+            <div class="key black-key" data-note="G#4" data-frequency="415.30">
+            </div>
+            
+            <!-- A4 -->
+            <div class="key white-key" data-note="A4" data-frequency="440.00">
+                <div>A</div>
+            </div>
+            
+            <!-- A#4 -->
+            <div class="key black-key" data-note="A#4" data-frequency="466.16">
+            </div>
+            
+            <!-- B4 -->
+            <div class="key white-key" data-note="B4" data-frequency="493.88">
+                <div>B</div>
+            </div>
+            
+            <!-- C5 -->
+            <div class="key white-key" data-note="C5" data-frequency="523.25">
+                <div>C</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="control-button" onclick="toggleSound()" id="soundToggle">
+                🔊 音效開啟
+            </button>
+            <button class="control-button" onclick="clearDisplay()">
+                🗑️ 清除顯示
+            </button>
+        </div>
+
+        <div class="info">
+            💡 提示：點擊鍵盤按鍵或使用鍵盤按鍵來演奏音樂<br>
+            🎵 鍵盤對應：A-W-S-E-D-F-T-G-Y-H-U-J-K<br>
+            🎼 選擇不同音色體驗各種樂器效果
+        </div>
+    </div>
+
+    <script>
+        let audioContext;
+        let soundEnabled = true;
+        let currentTone = 'piano';
+        const noteDisplay = document.getElementById('noteDisplay');
+        const soundToggle = document.getElementById('soundToggle');
+        const currentToneDisplay = document.getElementById('currentTone');
+
+        // 音色設定 - 增強差異
+        const toneSettings = {
+            piano: { type: 'triangle', attack: 0.05, decay: 0.2, sustain: 0.8, release: 0.3 },
+            flute: { type: 'sine', attack: 0.01, decay: 0.1, sustain: 0.9, release: 0.2 },
+            trumpet: { type: 'sawtooth', attack: 0.2, decay: 0.3, sustain: 0.5, release: 0.6 },
+            violin: { type: 'triangle', attack: 0.3, decay: 0.1, sustain: 0.95, release: 0.8 },
+            saxophone: { type: 'sawtooth', attack: 0.1, decay: 0.4, sustain: 0.6, release: 0.7 },
+            organ: { type: 'square', attack: 0.001, decay: 0.05, sustain: 1.0, release: 0.1 },
+            guitar: { type: 'triangle', attack: 0.05, decay: 0.6, sustain: 0.3, release: 1.0 },
+            clarinet: { type: 'square', attack: 0.15, decay: 0.2, sustain: 0.7, release: 0.5 }
+        };
+
+        const toneNames = {
+            piano: '鋼琴 🎹',
+            flute: '長笛 🎵',
+            trumpet: '小號 🎺',
+            violin: '小提琴 🎻',
+            saxophone: '薩克斯風 🎷',
+            organ: '管風琴 🎼',
+            guitar: '吉他 🎸',
+            clarinet: '單簧管 🎵'
+        };
+
+        // 初始化音頻上下文
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // 播放音調
+        function playTone(frequency, duration = 0.8) {
+            if (!soundEnabled) return;
+            
+            initAudioContext();
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            const filterNode = audioContext.createBiquadFilter();
+            
+            oscillator.connect(filterNode);
+            filterNode.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            const settings = toneSettings[currentTone];
+            
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            oscillator.type = settings.type;
+            
+            // 根據音色調整濾波器和效果
+            switch(currentTone) {
+                case 'piano':
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(4000, audioContext.currentTime);
+                    break;
+                case 'flute':
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(3000, audioContext.currentTime);
+                    filterNode.Q.setValueAtTime(2, audioContext.currentTime);
+                    break;
+                case 'trumpet':
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(800, audioContext.currentTime);
+                    filterNode.Q.setValueAtTime(5, audioContext.currentTime);
+                    break;
+                case 'violin':
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(5000, audioContext.currentTime);
+                    filterNode.Q.setValueAtTime(1, audioContext.currentTime);
+                    break;
+                case 'saxophone':
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(600, audioContext.currentTime);
+                    filterNode.Q.setValueAtTime(8, audioContext.currentTime);
+                    break;
+                case 'organ':
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(200, audioContext.currentTime);
+                    filterNode.Q.setValueAtTime(0.5, audioContext.currentTime);
+                    break;
+                case 'guitar':
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(2000, audioContext.currentTime);
+                    filterNode.Q.setValueAtTime(3, audioContext.currentTime);
+                    break;
+                case 'clarinet':
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(1000, audioContext.currentTime);
+                    filterNode.Q.setValueAtTime(4, audioContext.currentTime);
+                    break;
+                default:
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(2000, audioContext.currentTime);
+            }
+            
+            // ADSR 包絡
+            const now = audioContext.currentTime;
+            const attackTime = settings.attack;
+            const decayTime = attackTime + settings.decay;
+            const sustainTime = decayTime + duration * 0.5;
+            const releaseTime = sustainTime + settings.release;
+            
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.linearRampToValueAtTime(0.3, now + attackTime);
+            gainNode.gain.linearRampToValueAtTime(0.2, now + decayTime);
+            gainNode.gain.setValueAtTime(0.2, now + sustainTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + releaseTime);
+            
+            oscillator.start(now);
+            oscillator.stop(now + releaseTime);
+        }
+
+        // 選擇音色
+        function selectTone(tone) {
+            currentTone = tone;
+            
+            // 更新按鈕狀態
+            document.querySelectorAll('.tone-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-tone="${tone}"]`).classList.add('active');
+            
+            // 更新顯示
+            currentToneDisplay.textContent = `當前音色：${toneNames[tone]}`;
+        }
+
+        // 鍵盤點擊事件
+        function handleKeyClick(event) {
+            const key = event.target.closest('.key');
+            if (!key) return;
+            
+            const note = key.dataset.note;
+            const frequency = parseFloat(key.dataset.frequency);
+            
+            // 添加按下效果
+            key.classList.add('pressed');
+            setTimeout(() => {
+                key.classList.remove('pressed');
+            }, 150);
+            
+            // 更新顯示
+            noteDisplay.textContent = `正在演奏: ${note} (${frequency.toFixed(2)} Hz) - ${toneNames[currentTone]}`;
+            
+            // 播放音調
+            playTone(frequency);
+        }
+
+        // 鍵盤按鍵映射
+        const keyMap = {
+            'a': 'C4', 'w': 'C#4', 's': 'D4', 'e': 'D#4', 'd': 'E4',
+            'f': 'F4', 't': 'F#4', 'g': 'G4', 'y': 'G#4', 'h': 'A4',
+            'u': 'A#4', 'j': 'B4', 'k': 'C5'
+        };
+
+        // 鍵盤按鍵事件
+        function handleKeyPress(event) {
+            const key = event.key.toLowerCase();
+            const note = keyMap[key];
+            
+            if (note) {
+                event.preventDefault();
+                const keyElement = document.querySelector(`[data-note="${note}"]`);
+                if (keyElement) {
+                    keyElement.click();
+                }
+            }
+        }
+
+        // 切換音效
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundToggle.textContent = soundEnabled ? '🔊 音效開啟' : '🔇 音效關閉';
+        }
+
+        // 清除顯示
+        function clearDisplay() {
+            noteDisplay.textContent = '點擊鍵盤開始演奏！';
+        }
+
+        // 事件監聽器
+        document.getElementById('keyboard').addEventListener('click', handleKeyClick);
+        document.addEventListener('keydown', handleKeyPress);
+
+        // 頁面載入完成後顯示提示
+        window.addEventListener('load', () => {
+            console.log('MIDI鍵盤已載入完成！');
+        });
+    </script>
+</body>
+</html>
